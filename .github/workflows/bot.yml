@@ -1,0 +1,55 @@
+name: Telegram bot
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      run_bot:
+        description: Start temporary bot session
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - run: python -m py_compile bot.py
+      - run: python -c "import bot; print(bot.render(bot.today()))"
+  bot:
+    if: github.event_name == 'workflow_dispatch' && inputs.run_bot
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: telegram-bot
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements.txt
+      - uses: actions/cache/restore@v4
+        with:
+          path: schedule.db
+          key: schedule-${{ github.run_id }}
+          restore-keys: schedule-
+      - name: Run temporary bot session
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          ADMIN_IDS: '6726128207'
+          DB_PATH: schedule.db
+        run: |
+          test -n "$BOT_TOKEN" || { echo "Configure BOT_TOKEN secret"; exit 1; }
+          timeout --signal=INT 5h python bot.py || test "$?" = 124
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: schedule.db
+          key: schedule-${{ github.run_id }}
