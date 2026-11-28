@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from aiogram import Bot, Dispatcher, F
 from aiogram.filters import Command, CommandStart
-from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, MenuButtonWebApp
+from aiogram.types import Message, ReplyKeyboardMarkup, KeyboardButton, InlineKeyboardMarkup, InlineKeyboardButton, WebAppInfo, MenuButtonWebApp, ReplyKeyboardRemove
 
 GROUP = "9/1-РПО-26/2"
 TZ = ZoneInfo("Europe/Moscow")
@@ -26,10 +26,13 @@ def render(day):
 
 @dp.message(CommandStart())
 async def start(m: Message):
-    await m.answer("Добро пожаловать в IT TOP Helper!", reply_markup=menu)
-    url=os.getenv("MINI_APP_URL")
-    if url and m.chat.type=="private":
-        await m.answer("Открой приложение, чтобы выбрать группу и посмотреть расписание.", reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Открыть приложение",web_app=WebAppInfo(url=url))]]))
+    url=os.getenv("MINI_APP_URL") or "https://syreksai.github.io/IT-TOP-Helper-Bot/"
+    welcome="👋 Добро пожаловать в IT TOP Helper!\n\nТвой цифровой помощник в IT-колледже ТОП.\n\nАктуальное расписание занятий, информация о ближайших парах и уведомления об изменениях.\n\nВсё необходимое для учёбы — в одном месте!"
+    if m.chat.type=="private":
+        await m.answer(welcome, reply_markup=InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="Мои пары",web_app=WebAppInfo(url=url))]]))
+    else:
+        await m.answer(welcome)
+
 
 @dp.message(F.text.in_({"Сегодня","Завтра","На неделю"}))
 async def schedule(m: Message):
@@ -93,7 +96,7 @@ async def main():
     async with Bot(os.environ["BOT_TOKEN"]) as bot:
         url=os.getenv('MINI_APP_URL')
         if url:
-            await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text='Расписание',web_app=WebAppInfo(url=url)))
+            await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text='Мои пары',web_app=WebAppInfo(url=url)))
         await dp.start_polling(bot)
 
 if __name__=="__main__":
