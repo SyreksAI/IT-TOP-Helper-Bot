@@ -45,6 +45,7 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           ADMIN_IDS: '6726128207'
           DB_PATH: schedule.db
+          MINI_APP_URL: ${{ vars.MINI_APP_URL }}
         run: |
           test -n "$BOT_TOKEN" || { echo "Configure BOT_TOKEN secret"; exit 1; }
           timeout --signal=INT 5h python bot.py || test "$?" = 124
